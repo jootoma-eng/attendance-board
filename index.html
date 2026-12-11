@@ -185,7 +185,7 @@
       color: #ffffff;
     }
 
-    .btn-link-share {
+    .btn-html-export {
       background: #0284c7;
       color: #ffffff;
     }
@@ -1045,38 +1045,6 @@
       border: 1px solid #e2e8f0;
     }
 
-    /* 학생 공유 링크 전용 화면 스타일 */
-    .shared-student-view {
-      display: none;
-      max-width: 960px;
-      margin: 0 auto;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 18px;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-    }
-
-    .shared-student-view.active {
-      display: flex;
-    }
-
-    .shared-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.82rem;
-      color: #1e3a8a;
-    }
-
     @media (max-width: 640px) {
       body {
         padding: 10px;
@@ -1088,8 +1056,6 @@
   </style>
 </head>
 <body>
-
-<div id="sharedStudentView" class="shared-student-view"></div>
 
 <div class="container" id="mainAppContainer">
   <header>
@@ -1215,7 +1181,7 @@
     <div class="modal-header">
       <div id="studentStatsTitle" class="modal-title">학생 학습 데이터</div>
       <div class="modal-header-actions">
-        <button type="button" id="copyStudentShareLinkBtn" class="btn-link-share">🔗 링크 복사</button>
+        <button type="button" id="exportStudentHtmlBtn" class="btn-html-export">📄 학생 HTML 저장</button>
         <button type="button" id="saveStudentStatsImgBtn" class="btn-share">🖼️ 사진 저장</button>
         <button type="button" id="studentStatsCloseBtn" class="modal-close-btn" aria-label="팝업 닫기">&times;</button>
       </div>
@@ -1445,8 +1411,6 @@
   let activeStatsStudentId = null;
   let draggedSeatIndex = null;
 
-  const mainAppContainer = document.getElementById('mainAppContainer');
-  const sharedStudentView = document.getElementById('sharedStudentView');
   const timeSelect = document.getElementById('timeSelect');
   const courseSelect = document.getElementById('courseSelect');
   const daySelect = document.getElementById('daySelect');
@@ -1499,7 +1463,7 @@
   const mockTotalChartBox = document.getElementById('mockTotalChartBox');
   const studentMockSummaryBox = document.getElementById('studentMockSummaryBox');
   const mockStrategyCommentBox = document.getElementById('mockStrategyCommentBox');
-  const copyStudentShareLinkBtn = document.getElementById('copyStudentShareLinkBtn');
+  const exportStudentHtmlBtn = document.getElementById('exportStudentHtmlBtn');
   const saveStudentStatsImgBtn = document.getElementById('saveStudentStatsImgBtn');
   const studentStatsCloseBtn = document.getElementById('studentStatsCloseBtn');
   const studentStatsOkBtn = document.getElementById('studentStatsOkBtn');
@@ -2750,8 +2714,7 @@
     `;
   }
 
-  function buildStudentStatsTableHtml(student, timeVal, customData = null) {
-    const src = customData || appData;
+  function buildStudentStatsTableHtml(student, timeVal) {
     const activeCourse = courseSelect.value;
     const enrolledCourses = student.courses && student.courses.length > 0 ? student.courses : [activeCourse];
 
@@ -2786,12 +2749,12 @@
 
       for (let d = 1; d <= DAYS_PER_COURSE; d++) {
         const sKey = `${c}_${timeVal}_Day ${d}`;
-        const st = src.records[sKey]?.[student.id];
+        const st = appData.records[sKey]?.[student.id];
         const isAbs = st === 'absent';
         if (st === 'present') present++;
         else if (isAbs) absent++;
 
-        const act = src.activities[sKey]?.[student.id] || {};
+        const act = appData.activities[sKey]?.[student.id] || {};
         const cCount = typeof act.counselingCount === 'number' && act.counselingCount > 0 ? act.counselingCount : 0;
         if (cCount > 0) {
           courseCounselCount += cCount;
@@ -2855,6 +2818,255 @@
     return html;
   }
 
+  function buildStandaloneStudentHtml(studentId) {
+    const student = appData.students[studentId];
+    if (!student) return null;
+
+    const timeVal = timeSelect.value;
+    const activeCourse = courseSelect.value;
+    const displayName = (student.name || '').trim() || '수강생';
+    const enrolledCourses = student.courses && student.courses.length > 0 ? student.courses : [activeCourse];
+    const monthsText = (student.enrolledMonths || []).join(', ') || getCurrentYearMonth();
+    const totalCounseling = getTotalCounselingCount(studentId, timeVal);
+    const latestMock = getLatestMockSummary(student);
+
+    const metaHtml = `
+      <div><strong>수강생:</strong> ${displayName}</div>
+      <div><strong>수업 시간대:</strong> ${timeVal}반</div>
+      <div><strong>수강 코스:</strong> ${enrolledCourses.join(', ')}</div>
+      <div><strong>수강 년월 이력:</strong> ${monthsText}</div>
+      <div><strong>최근 모의고사:</strong> ${latestMock ? `${latestMock.round}차 ${latestMock.totalScore}점 / 990점` : '-'}</div>
+      <div><strong>누적 상담 횟수:</strong> ${totalCounseling}회</div>
+      <div><strong>메모:</strong> ${(student.memo || '').trim() || '-'}</div>
+    `;
+
+    const statsTableHtml = buildStudentStatsTableHtml(student, timeVal);
+    const accSec = buildAccuracySectionHtml(student, activeCourse, timeVal);
+    const mockChart = buildMockChartHtml(student);
+    const mockTableHtml = buildStudentMockSummaryTableHtml(student);
+    const mockCommentHtml = buildMockStrategyCommentHtml(student);
+
+    return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${displayName} 학습 데이터 리포트</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 14px;
+    }
+    .report-page {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .report-top-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .student-stats-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #334155;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .section-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-heading {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .part-chart-summary {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .part-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .part-chart-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .part-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .evaluation-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #1e3a8a;
+    }
+    .mock-chart-wrapper {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mock-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .mock-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mock-legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .mock-comment-box {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-left: 4px solid #7e22ce;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: #3b0764;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .mark-o { color: #15803d; font-weight: 800; }
+    .mark-x { color: #dc2626; font-weight: 800; }
+    .day-log-pill {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      margin: 1px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .report-page { padding: 12px; }
+      .student-stats-meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="report-page">
+    <div class="report-top-title">📈 ${displayName} 수강 이력 및 학습 데이터 (${timeVal}반)</div>
+    <div class="student-stats-meta">${metaHtml}</div>
+
+    <div class="section-card">
+      <div class="section-heading">
+        <span>📊 코스별 출석 및 테스트 오답 요약 (팟2: 25문항 · 팟56: 46문항 · 팟7: 약 27문항)</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>${statsTableHtml}</table>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-heading"><span>${accSec.title}</span></div>
+      <div class="part-charts-grid">${accSec.chartsHtml}</div>
+      <div class="evaluation-box">${accSec.commentHtml}</div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-heading">
+        <span>🎯 실전 모의고사 (1차~8차) LC · RC · 총점 변화 그래프 (LC 495 · RC 495 · 총점 990 만점)</span>
+        <span class="part-chart-summary">${mockChart.badge}</span>
+      </div>
+      <div class="mock-chart-wrapper">${mockChart.html}</div>
+      <div style="overflow-x:auto;">${mockTableHtml}</div>
+      <div class="mock-comment-box">${mockCommentHtml}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+  }
+
+  exportStudentHtmlBtn.addEventListener('click', () => {
+    if (!activeStatsStudentId) return;
+    const student = appData.students[activeStatsStudentId];
+    if (!student) return;
+    const htmlContent = buildStandaloneStudentHtml(activeStatsStudentId);
+    if (!htmlContent) return;
+
+    const displayName = (student.name || '').trim() || '학생';
+    const safeName = displayName.replace(/[\\/:*?"<>|]/g, '_');
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    downloadBlob(blob, `${safeName}_학습데이터_리포트.html`);
+  });
+
   function openStudentStatsModal(studentId) {
     const student = appData.students[studentId];
     if (!student) return;
@@ -2898,91 +3110,6 @@
     activeStatsStudentId = null;
   }
 
-  function buildStudentSharePayload(studentId) {
-    const student = appData.students[studentId];
-    if (!student) return null;
-    const timeVal = timeSelect.value;
-    const activeCourse = courseSelect.value;
-    const enrolledCourses = student.courses && student.courses.length > 0 ? student.courses : [activeCourse];
-
-    const recordsSubset = {};
-    const activitiesSubset = {};
-
-    enrolledCourses.forEach((c) => {
-      for (let d = 1; d <= DAYS_PER_COURSE; d++) {
-        const sKey = `${c}_${timeVal}_Day ${d}`;
-        const recVal = appData.records[sKey]?.[studentId];
-        if (recVal) {
-          recordsSubset[sKey] = { [studentId]: recVal };
-        }
-        const actVal = appData.activities[sKey]?.[studentId];
-        if (actVal) {
-          activitiesSubset[sKey] = { [studentId]: actVal };
-        }
-      }
-    });
-
-    return {
-      v: 1,
-      time: timeVal,
-      course: activeCourse,
-      student: {
-        id: student.id,
-        name: student.name || '',
-        memo: student.memo || '',
-        courses: enrolledCourses,
-        enrolledMonths: student.enrolledMonths || [getCurrentYearMonth()],
-        mockTests: student.mockTests || {}
-      },
-      records: recordsSubset,
-      activities: activitiesSubset
-    };
-  }
-
-  function encodeSharePayload(payloadObj) {
-    const jsonStr = JSON.stringify(payloadObj);
-    const bytes = new TextEncoder().encode(jsonStr);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
-  function decodeSharePayload(encodedStr) {
-    const base64 = encodedStr.replace(/-/g, '+').replace(/_/g, '/');
-    const padLen = (4 - (base64.length % 4)) % 4;
-    const padded = base64 + '='.repeat(padLen);
-    const binary = atob(padded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const jsonStr = new TextDecoder().decode(bytes);
-    return JSON.parse(jsonStr);
-  }
-
-  function generateStudentShareUrl(studentId) {
-    const payload = buildStudentSharePayload(studentId);
-    if (!payload) return null;
-    const encoded = encodeSharePayload(payload);
-    const baseUrl = window.location.href.split('#')[0];
-    return `${baseUrl}#student-report=${encoded}`;
-  }
-
-  copyStudentShareLinkBtn.addEventListener('click', async () => {
-    if (!activeStatsStudentId) return;
-    const shareUrl = generateStudentShareUrl(activeStatsStudentId);
-    if (!shareUrl) return;
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      alert('학생 데이터 공유 링크가 클립보드에 복사되었습니다!\n학생에게 링크를 전달하면 기기 화면에 맞춰 리포트가 열립니다.');
-    } catch (err) {
-      prompt('아래 링크를 복사해 학생에게 전달하세요:', shareUrl);
-    }
-  });
-
   saveStudentStatsImgBtn.addEventListener('click', async () => {
     if (!activeStatsStudentId) return;
     const student = appData.students[activeStatsStudentId];
@@ -3002,111 +3129,6 @@
       alert('사진 파일 생성 중 오류가 발생했습니다.');
     }
   });
-
-  function renderSharedStudentViewFromHash() {
-    const hash = window.location.hash || '';
-    if (!hash.startsWith('#student-report=')) {
-      sharedStudentView.classList.remove('active');
-      sharedStudentView.innerHTML = '';
-      mainAppContainer.style.display = 'flex';
-      return false;
-    }
-
-    const encoded = hash.slice('#student-report='.length);
-    try {
-      const payload = decodeSharePayload(encoded);
-      const stu = payload.student;
-      if (!stu || !stu.id) throw new Error('Invalid payload');
-
-      const timeVal = TIMES.includes(payload.time) ? payload.time : '오전';
-      const activeCourse = COURSES.includes(payload.course) ? payload.course : 'Course A';
-      const enrolledCourses = Array.isArray(stu.courses) && stu.courses.length > 0 ? stu.courses : [activeCourse];
-      const displayName = (stu.name || '').trim() || '수강생';
-      const monthsText = (stu.enrolledMonths || []).join(', ') || getCurrentYearMonth();
-
-      let totalCounsel = 0;
-      enrolledCourses.forEach((c) => {
-        for (let d = 1; d <= DAYS_PER_COURSE; d++) {
-          const cCount = payload.activities?.[`${c}_${timeVal}_Day ${d}`]?.[stu.id]?.counselingCount;
-          if (typeof cCount === 'number' && cCount > 0) totalCounsel += cCount;
-        }
-      });
-
-      const latestMock = computeMockRoundSummary(
-        Object.keys(stu.mockTests || {})
-          .map(Number)
-          .sort((a, b) => b - a)
-          .map((r) => stu.mockTests[String(r)])
-          .find((obj) => computeMockRoundSummary(obj))
-      );
-
-      const miniData = {
-        students: { [stu.id]: stu },
-        records: payload.records || {},
-        activities: payload.activities || {}
-      };
-
-      const tableHtml = buildStudentStatsTableHtml(stu, timeVal, miniData);
-      const accSec = buildAccuracySectionHtml(stu, activeCourse, timeVal, miniData);
-      const mockChart = buildMockChartHtml(stu);
-      const mockTableHtml = buildStudentMockSummaryTableHtml(stu);
-      const mockCommentHtml = buildMockStrategyCommentHtml(stu);
-
-      mainAppContainer.style.display = 'none';
-      sharedStudentView.classList.add('active');
-      sharedStudentView.innerHTML = `
-        <div class="shared-banner">
-          <div><strong>📌 ${displayName} 학습 리포트</strong> (${timeVal}반 · ${enrolledCourses.join(', ')})</div>
-          <button type="button" id="exitSharedViewBtn" class="btn-load">전체 출석부 보기</button>
-        </div>
-
-        <div class="student-stats-meta">
-          <div><strong>수강생:</strong> ${displayName}</div>
-          <div><strong>수강 코스:</strong> ${enrolledCourses.join(', ')}</div>
-          <div><strong>수강 년월 이력:</strong> ${monthsText}</div>
-          <div><strong>최근 모의고사:</strong> ${latestMock ? `${latestMock.totalScore}점 / 990점` : '-'}</div>
-          <div><strong>누적 상담 횟수:</strong> ${totalCounsel}회</div>
-          <div><strong>코치 메모:</strong> ${(stu.memo || '').trim() || '-'}</div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-heading">
-            <span>📊 코스별 출석 및 테스트 오답 요약 (팟2: 25문항 · 팟56: 46문항 · 팟7: 약 27문항)</span>
-          </div>
-          <div style="overflow-x:auto;">${tableHtml}</div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-heading"><span>${accSec.title}</span></div>
-          <div class="part-charts-grid">${accSec.chartsHtml}</div>
-          <div class="evaluation-box">${accSec.commentHtml}</div>
-        </div>
-
-        <div class="section-card">
-          <div class="section-heading">
-            <span>🎯 실전 모의고사 (1차~8차) LC · RC · 총점 변화 그래프</span>
-            <span class="part-chart-summary">${mockChart.badge}</span>
-          </div>
-          <div class="mock-chart-wrapper">${mockChart.html}</div>
-          <div style="overflow-x:auto;">${mockTableHtml}</div>
-          <div class="mock-comment-box">${mockCommentHtml}</div>
-        </div>
-      `;
-
-      document.getElementById('exitSharedViewBtn').addEventListener('click', () => {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        renderSharedStudentViewFromHash();
-      });
-
-      return true;
-    } catch (err) {
-      sharedStudentView.classList.remove('active');
-      mainAppContainer.style.display = 'flex';
-      return false;
-    }
-  }
-
-  window.addEventListener('hashchange', renderSharedStudentViewFromHash);
 
   studentStatsCloseBtn.addEventListener('click', closeStudentStatsModal);
   studentStatsOkBtn.addEventListener('click', closeStudentStatsModal);
@@ -3768,9 +3790,7 @@
   });
 
   initDaySelect();
-  if (!renderSharedStudentViewFromHash()) {
-    renderDesks();
-  }
+  renderDesks();
 </script>
 
 </body>
