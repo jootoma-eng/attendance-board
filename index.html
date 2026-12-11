@@ -3,925 +3,329 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>지정석 출석부</title>
+  <title>지정석 출석부 및 학습 데이터</title>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: #f1f5f9;
       color: #0f172a;
       padding: 16px;
     }
-
     .container {
-      max-width: 1440px;
+      max-width: 1360px;
       margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    header {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 12px 16px;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+    }
+    header {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-    }
-
-    .controls-left,
-    .controls-right {
-      display: flex;
       flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+    .controls-left, .controls-right {
+      display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
-
-    header h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      margin-right: 4px;
-    }
-
-    select,
-    button,
-    input[type="text"],
-    textarea {
+    h1 { font-size: 1.2rem; font-weight: 800; margin-right: 4px; }
+    select, input[type="text"], textarea {
       font-family: inherit;
-    }
-
-    header select {
-      padding: 7px 10px;
-      border-radius: 8px;
       border: 1px solid #cbd5e1;
-      background: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 10px;
       font-size: 0.88rem;
-      font-weight: 700;
+      background: #ffffff;
       color: #0f172a;
+    }
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
       cursor: pointer;
     }
+    .btn-primary { background: #2563eb; color: #ffffff; }
+    .btn-save { background: #0f766e; color: #ffffff; }
+    .btn-load { background: #e2e8f0; color: #1e293b; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-share { background: #4f46e5; color: #ffffff; }
+    .btn-html-export { background: #0284c7; color: #ffffff; }
 
-    .search-wrapper {
-      position: relative;
-    }
-
-    .search-input {
-      padding: 7px 11px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      font-size: 0.86rem;
-      min-width: 185px;
-      color: #0f172a;
-    }
-
+    .search-wrapper { position: relative; }
     .search-dropdown {
       display: none;
       position: absolute;
-      top: calc(100% + 4px);
+      top: 100%;
       left: 0;
-      width: 290px;
+      width: 280px;
       max-height: 280px;
       overflow-y: auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
-      z-index: 60;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
+      z-index: 50;
+      margin-top: 4px;
     }
-
-    .search-dropdown.open {
-      display: block;
-    }
-
-    .search-item {
-      padding: 9px 12px;
-      border-bottom: 1px solid #f1f5f9;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .search-item:last-child {
-      border-bottom: none;
-    }
-
-    .search-item:hover {
-      background: #eff6ff;
-    }
-
-    .search-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.86rem;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .search-months {
-      font-size: 0.72rem;
-      color: #2563eb;
-      font-weight: 700;
-    }
-
-    .search-item-memo {
-      font-size: 0.75rem;
-      color: #64748b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .search-empty {
-      padding: 12px;
-      font-size: 0.82rem;
-      color: #64748b;
-      text-align: center;
-    }
-
-    button {
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease;
-    }
-
-    button:hover {
-      opacity: 0.92;
-    }
-
-    .btn-primary {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .btn-save {
-      background: #0f766e;
-      color: #ffffff;
-    }
-
-    .btn-load {
-      background: #e2e8f0;
-      color: #1e293b;
-    }
-
-    .btn-share {
-      background: #7c3aed;
-      color: #ffffff;
-    }
-
-    .btn-html-export {
-      background: #0284c7;
-      color: #ffffff;
-    }
-
-    .btn-danger {
-      background: #dc2626;
-      color: #ffffff;
-    }
-
-    .classroom-wrapper {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .search-dropdown.open { display: block; }
+    .search-item { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+    .search-item:hover { background: #f8fafc; }
+    .search-item-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.85rem; }
+    .search-months { font-size: 0.72rem; color: #64748b; }
+    .search-item-memo { font-size: 0.75rem; color: #475569; margin-top: 2px; }
+    .search-empty { padding: 12px; font-size: 0.82rem; color: #64748b; text-align: center; }
 
     .status-bar {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       padding: 10px 14px;
-      font-size: 0.84rem;
-      color: #334155;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
     }
-
-    .summary-badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .badge-present {
-      background: #dcfce7;
-      color: #15803d;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.8rem;
-    }
-
-    .badge-absent {
-      background: #fee2e2;
-      color: #b91c1c;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.8rem;
-    }
+    .summary-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-present { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .badge-absent { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
 
     .desk-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
-
-    @media (max-width: 1180px) {
-      .desk-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 640px) {
-      .desk-grid {
-        grid-template-columns: 1fr;
-      }
-    }
+    @media (max-width: 980px) { .desk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .desk-grid { grid-template-columns: 1fr; } }
 
     .desk {
-      border: 1.5px solid #cbd5e1;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 9px 10px;
+      padding: 10px;
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      gap: 8px;
     }
+    .desk.assigned { border-color: #93c5fd; background: #f8fbff; }
+    .desk.locked { border-color: #f59e0b; box-shadow: inset 0 0 0 1px #f59e0b; }
+    .desk.dragging { opacity: 0.5; }
+    .desk.drag-over { outline: 2px dashed #2563eb; }
 
-    .desk.assigned {
-      background: #f8fafc;
-      border-color: #94a3b8;
-    }
-
-    .desk.locked {
-      border-color: #f59e0b;
-      background: #fffbeb;
-    }
-
-    .desk.drag-over {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
-    }
-
-    .desk.dragging {
-      opacity: 0.5;
-    }
-
-    .desk-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .student-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .name-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .action-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .student-name-input {
-      flex: 1;
-      min-width: 72px;
-      padding: 4px 7px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #0f172a;
-      background: #ffffff;
-    }
-
+    .desk-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .student-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .student-name-input { width: 120px; padding: 5px 8px; font-size: 0.85rem; font-weight: 700; }
     .enrolled-course-badge {
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: #e0e7ff;
-      color: #3730a3;
-      white-space: nowrap;
-    }
-
-    .course-chips {
-      display: inline-flex;
-      gap: 2px;
-    }
-
-    .course-chip-btn {
-      padding: 2px 5px;
-      font-size: 0.68rem;
-      font-weight: 800;
-      border-radius: 4px;
-      border: 1px solid #cbd5e1;
-      background: #f1f5f9;
-      color: #64748b;
-    }
-
-    .course-chip-btn.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-
-    .mini-action-btn {
-      padding: 3px 6px;
+      background: #dbeafe;
+      color: #1d4ed8;
       font-size: 0.7rem;
       font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .lock-badge { font-size: 0.78rem; margin-left: 4px; }
+    .course-chips { display: flex; gap: 3px; }
+    .course-chip-btn {
+      padding: 2px 6px;
+      font-size: 0.7rem;
       border-radius: 5px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
+      background: #e2e8f0;
+      color: #475569;
     }
+    .course-chip-btn.active { background: #2563eb; color: #ffffff; }
 
-    .mini-action-btn.locked {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-    }
-
-    .mini-action-btn.stats-btn {
-      background: #eff6ff;
-      border-color: #93c5fd;
-      color: #1d4ed8;
-    }
-
-    .mini-action-btn.move-time-btn {
-      background: #ecfdf5;
-      border-color: #6ee7b7;
-      color: #047857;
-    }
+    .action-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .mini-action-btn { padding: 3px 7px; font-size: 0.72rem; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .mini-action-btn.locked { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
 
     .attendance-btn {
-      width: 54px;
-      height: 46px;
+      min-width: 54px;
+      height: 40px;
       border-radius: 8px;
-      border: 1.5px solid #cbd5e1;
-      background: #f1f5f9;
-      color: #475569;
-      font-size: 0.86rem;
-      font-weight: 900;
-      flex-shrink: 0;
-      padding: 0;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #334155;
     }
-
-    .attendance-btn.present {
-      background: #16a34a;
-      border-color: #15803d;
-      color: #ffffff;
-    }
-
-    .attendance-btn.absent {
-      background: #dc2626;
-      border-color: #b91c1c;
-      color: #ffffff;
-    }
+    .attendance-btn.present { background: #16a34a; color: #ffffff; }
+    .attendance-btn.absent { background: #dc2626; color: #ffffff; }
 
     .sub-menu-grid {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 5px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .sub-menu-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .sub-menu-label { font-size: 0.68rem; color: #64748b; font-weight: 700; }
+    .part-select { width: 100%; padding: 3px 4px; font-size: 0.75rem; text-align: center; }
+    .part-select.has-value { border-color: #2563eb; font-weight: 700; color: #1d4ed8; }
+    .memo-trigger-btn, .read-toggle-btn, .mock-trigger-btn, .counsel-count-btn {
       width: 100%;
-    }
-
-    .sub-menu-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .sub-menu-label {
-      font-size: 0.69rem;
-      font-weight: 800;
-      color: #475569;
-      white-space: nowrap;
-    }
-
-    .memo-trigger-btn,
-    .part-select,
-    .read-toggle-btn,
-    .mock-trigger-btn,
-    .counsel-count-btn {
-      width: 100%;
-      height: 28px;
+      padding: 3px 4px;
+      font-size: 0.74rem;
       border-radius: 6px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      font-size: 0.78rem;
-      font-weight: 800;
+      background: #e2e8f0;
       color: #334155;
-      padding: 0 4px;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    .memo-trigger-btn {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
-    .memo-trigger-btn.has-memo {
-      background: #fef08a;
-      border-color: #eab308;
-      color: #854d0e;
-    }
-
-    .part-select.has-value {
-      background: #2563eb;
-      border-color: #1d4ed8;
-      color: #ffffff;
-      font-weight: 900;
-    }
-
-    .read-toggle-btn.is-o {
-      background: #16a34a;
-      border-color: #15803d;
-      color: #ffffff;
-    }
-
-    .read-toggle-btn.is-x {
-      background: #dc2626;
-      border-color: #b91c1c;
-      color: #ffffff;
-    }
-
-    .mock-trigger-btn.has-mock {
-      background: #7e22ce;
-      border-color: #6b21a8;
-      color: #ffffff;
-    }
-
-    .counsel-count-btn.has-count {
-      background: #0284c7;
-      border-color: #0369a1;
-      color: #ffffff;
-    }
+    .memo-trigger-btn.has-memo { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .read-toggle-btn.is-o { background: #dcfce7; color: #166534; }
+    .read-toggle-btn.is-x { background: #fee2e2; color: #991b1b; }
+    .mock-trigger-btn.has-mock { background: #e0e7ff; color: #3730a3; }
+    .counsel-count-btn.has-count { background: #fae8ff; color: #86198f; }
 
     .board-bottom {
+      margin-top: 14px;
       text-align: center;
       padding: 10px;
-      border-radius: 8px;
       background: #1e293b;
       color: #f8fafc;
+      border-radius: 8px;
       font-weight: 800;
-      font-size: 0.88rem;
-      letter-spacing: 1px;
+      font-size: 0.9rem;
     }
 
-    .report-wrapper {
-      display: none;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 16px;
-    }
-
+    .report-wrapper { display: none; }
     .report-header {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
       margin-bottom: 12px;
     }
-
-    .report-header h2 {
-      font-size: 1.08rem;
-      font-weight: 800;
-    }
-
-    .helper-text {
-      font-size: 0.8rem;
-      color: #64748b;
-      margin-top: 3px;
-    }
-
-    .report-capture-area {
-      overflow-x: auto;
-      background: #ffffff;
-      padding: 6px;
-    }
-
-    .report-title {
-      font-size: 1rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-      color: #0f172a;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-
-    th,
-    td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 8px;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    th {
-      background: #f1f5f9;
-      font-weight: 800;
-      color: #1e293b;
-    }
-
-    .col-name,
-    .col-memo {
-      text-align: left;
-    }
-
-    .mark-o {
-      color: #15803d;
-      font-weight: 800;
-    }
-
-    .mark-x {
-      color: #dc2626;
-      font-weight: 800;
-    }
-
-    .mark-none {
-      color: #94a3b8;
-    }
-
-    .total-absent-col {
-      font-weight: 800;
-      color: #b91c1c;
-      background: #fef2f2;
-    }
-
-    .avg-part-col {
-      font-weight: 700;
-      color: #1e3a8a;
-      background: #f8fafc;
-    }
-
-    .read-summary-col {
-      font-weight: 800;
-      color: #0f766e;
-      background: #f0fdfa;
-    }
-
-    .mock-summary-col {
-      font-weight: 800;
-      color: #6b21a8;
-      background: #faf5ff;
-    }
-
-    .counsel-summary-col {
-      font-weight: 800;
-      color: #0369a1;
-      background: #f0f9ff;
-    }
-
-    .lock-badge {
+    .helper-text { font-size: 0.82rem; color: #475569; margin-top: 4px; }
+    .report-capture-area { overflow-x: auto; background: #ffffff; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .report-title { font-size: 1rem; font-weight: 800; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: center; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 800; color: #1e293b; }
+    .mark-o { color: #15803d; font-weight: 800; }
+    .mark-x { color: #dc2626; font-weight: 800; }
+    .mark-none { color: #94a3b8; }
+    .report-student-btn, .report-move-btn {
       margin-left: 4px;
-      font-size: 0.78rem;
-    }
-
-    .report-student-btn,
-    .report-move-btn {
-      margin-left: 5px;
       padding: 2px 6px;
       font-size: 0.7rem;
-      border-radius: 5px;
-      border: 1px solid #93c5fd;
-      background: #eff6ff;
-      color: #1d4ed8;
-      font-weight: 800;
-    }
-
-    .report-move-btn {
-      border-color: #6ee7b7;
-      background: #ecfdf5;
-      color: #047857;
+      background: #e2e8f0;
+      color: #0f172a;
     }
 
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.5);
+      background: rgba(15, 23, 42, 0.55);
       z-index: 100;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
-
-    .modal-backdrop.active {
-      display: flex;
-    }
-
+    .modal-backdrop.active { display: flex; }
     .modal-box {
       width: 100%;
       max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
       background: #ffffff;
       border-radius: 14px;
-      border: 1px solid #cbd5e1;
+      padding: 18px;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
-      padding: 16px 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-height: 90vh;
-      overflow-y: auto;
     }
-
-    .modal-box.wide {
-      max-width: 960px;
-    }
-
+    .modal-box.wide { max-width: 920px; }
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
     }
+    .modal-title { font-size: 1rem; font-weight: 800; }
+    .modal-header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modal-close-btn { background: transparent; font-size: 1.3rem; color: #64748b; padding: 2px 8px; }
+    .modal-textarea { width: 100%; min-height: 120px; resize: vertical; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
 
-    .modal-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .move-time-info { background: #f8fafc; padding: 10px; border-radius: 8px; font-size: 0.84rem; line-height: 1.5; }
+    .time-choice-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .time-choice-btn { background: #e2e8f0; color: #1e293b; }
+    .time-choice-btn.selected { background: #2563eb; color: #ffffff; }
 
-    .modal-title {
-      font-size: 1rem;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .modal-close-btn {
-      background: transparent;
-      border: none;
-      font-size: 1.4rem;
-      line-height: 1;
-      color: #64748b;
-      padding: 2px 6px;
-    }
-
-    .modal-textarea {
-      width: 100%;
-      min-height: 130px;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      font-size: 0.9rem;
-      resize: vertical;
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .move-time-info {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.84rem;
-      color: #334155;
-      line-height: 1.5;
-    }
-
-    .time-choice-group {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .time-choice-btn {
-      padding: 9px 6px;
-      border-radius: 8px;
-      border: 1.5px solid #cbd5e1;
-      background: #f8fafc;
-      color: #1e293b;
-      font-weight: 800;
-      font-size: 0.84rem;
-    }
-
-    .time-choice-btn.selected {
-      background: #059669;
-      border-color: #059669;
-      color: #ffffff;
-    }
-
-    .time-choice-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .mock-round-tabs {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: 6px;
-    }
-
+    .mock-round-tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 640px) { .mock-round-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .mock-round-tab {
-      padding: 7px 4px;
-      border-radius: 8px;
-      border: 1.5px solid #cbd5e1;
-      background: #f8fafc;
-      color: #475569;
-      font-size: 0.8rem;
-      font-weight: 800;
-      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
-    }
-
-    .mock-round-tab.has-score {
-      border-color: #c084fc;
-      background: #faf5ff;
-      color: #6b21a8;
-    }
-
-    .mock-round-tab.active {
-      border-color: #7e22ce;
-      background: #7e22ce;
-      color: #ffffff;
-    }
-
-    .mock-round-tab small {
-      font-size: 0.68rem;
-      font-weight: 700;
-      opacity: 0.92;
-    }
-
-    .mock-sections-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    @media (max-width: 720px) {
-      .mock-round-tabs {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-      .mock-sections-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .mock-section-box {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px 14px;
-      background: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .mock-section-box.lc {
-      border-top: 4px solid #dc2626;
-    }
-
-    .mock-section-box.rc {
-      border-top: 4px solid #2563eb;
-    }
-
-    .mock-section-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: #0f172a;
-    }
-
-    .mock-parts-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
-      gap: 8px;
-    }
-
-    .mock-part-field {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      text-align: center;
-    }
-
-    .mock-part-field label {
-      font-size: 0.76rem;
-      font-weight: 800;
+      padding: 6px 4px;
+      background: #f1f5f9;
       color: #334155;
-    }
-
-    .mock-part-field span {
-      font-size: 0.68rem;
-      color: #64748b;
-    }
-
-    .mock-part-select {
-      width: 100%;
-      padding: 5px 4px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      border-radius: 6px;
       border: 1px solid #cbd5e1;
-      text-align: center;
     }
-
+    .mock-round-tab.has-score { background: #eff6ff; border-color: #93c5fd; }
+    .mock-round-tab.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+    .mock-sections-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .mock-sections-grid { grid-template-columns: 1fr; } }
+    .mock-section-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; }
+    .mock-section-title { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800; margin-bottom: 8px; }
+    .mock-parts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)); gap: 6px; }
+    .mock-part-field { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.72rem; }
     .mock-section-result {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
-      font-weight: 700;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.8rem;
     }
-
     .mock-total-banner {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: #faf5ff;
-      border: 1.5px solid #c084fc;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 12px 16px;
+      padding: 10px 14px;
     }
-
-    .mock-total-score {
-      font-size: 1.18rem;
-      font-weight: 900;
-      color: #111827;
-    }
+    .mock-total-score { font-size: 1.1rem; font-weight: 900; color: #0f172a; }
 
     .student-stats-meta {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 8px;
-      font-size: 0.83rem;
+      font-size: 0.85rem;
       color: #334155;
       background: #f8fafc;
       padding: 12px;
       border-radius: 10px;
       border: 1px solid #e2e8f0;
     }
-
     .section-card {
       border: 1px solid #e2e8f0;
       border-radius: 10px;
@@ -931,9 +335,8 @@
       flex-direction: column;
       gap: 10px;
     }
-
     .section-heading {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 800;
       color: #0f172a;
       display: flex;
@@ -942,13 +345,8 @@
       flex-wrap: wrap;
       gap: 6px;
     }
-
-    .part-charts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
-    }
-
+    .part-chart-summary { font-size: 0.78rem; font-weight: 700; color: #475569; }
+    .part-charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
     .part-chart-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -958,22 +356,7 @@
       flex-direction: column;
       gap: 6px;
     }
-
-    .part-chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-
-    .part-chart-summary {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: #475569;
-    }
-
+    .part-chart-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800; }
     .evaluation-box {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
@@ -984,6 +367,70 @@
       line-height: 1.55;
       color: #1e3a8a;
     }
+    .mock-chart-wrapper {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mock-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .mock-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .mock-legend-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+
+    .mock-3col-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .mock-3col-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    }
+    .mock-col-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .mock-col-header {
+      padding: 7px 6px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-align: center;
+      color: #ffffff;
+    }
+    .mock-col-header.lc { background: #dc2626; }
+    .mock-col-header.rc { background: #2563eb; }
+    .mock-col-header.total { background: #111827; }
+    .mock-col-list { display: flex; flex-direction: column; }
+    .mock-col-row {
+      padding: 7px 6px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .mock-col-round { font-size: 0.7rem; font-weight: 700; color: #64748b; }
+    .mock-col-score { font-size: 0.84rem; font-weight: 900; color: #0f172a; }
+    .mock-col-delta { font-size: 0.69rem; font-weight: 800; }
+    .delta-up { color: #15803d; }
+    .delta-down { color: #dc2626; }
+    .delta-same { color: #64748b; }
 
     .mock-comment-box {
       background: #faf5ff;
@@ -995,45 +442,6 @@
       line-height: 1.6;
       color: #3b0764;
     }
-
-    .mock-chart-wrapper {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .mock-legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .mock-legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .mock-legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      display: inline-block;
-    }
-
-    .student-stats-table {
-      min-width: 100%;
-      font-size: 0.8rem;
-    }
-
     .day-log-pill {
       display: inline-block;
       padding: 2px 5px;
@@ -1044,14 +452,9 @@
       color: #334155;
       border: 1px solid #e2e8f0;
     }
-
     @media (max-width: 640px) {
-      body {
-        padding: 10px;
-      }
-      .student-stats-meta {
-        grid-template-columns: 1fr;
-      }
+      body { padding: 10px; }
+      .student-stats-meta { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1209,11 +612,11 @@
 
       <div class="section-card">
         <div class="section-heading">
-          <span>🎯 실전 모의고사 (1차~8차) LC · RC · 총점 변화 그래프 (LC 495 · RC 495 · 총점 990 만점)</span>
+          <span>🎯 실전 모의고사 응시 회차 추이 (LC · RC · 총점)</span>
           <span id="mockTrendBadge" class="part-chart-summary"></span>
         </div>
         <div id="mockTotalChartBox" class="mock-chart-wrapper"></div>
-        <div style="overflow-x:auto;" id="studentMockSummaryBox"></div>
+        <div id="studentMockSummaryBox"></div>
         <div id="mockStrategyCommentBox" class="mock-comment-box"></div>
       </div>
     </div>
@@ -2160,9 +1563,8 @@
     return Math.round((correct / totalQuestions) * 1000) / 10;
   }
 
-  function buildPartAccuracySeries(studentId, preferredCourse, timeVal = timeSelect.value, customData = null) {
-    const src = customData || appData;
-    const student = src.students[studentId];
+  function buildPartAccuracySeries(studentId, preferredCourse, timeVal = timeSelect.value) {
+    const student = appData.students[studentId];
     const candidateCourses = [
       preferredCourse,
       ...(student?.courses || []),
@@ -2176,9 +1578,9 @@
       let hasAny = false;
       for (let d = 1; d <= DAYS_PER_COURSE; d++) {
         const sKey = `${c}_${timeVal}_Day ${d}`;
-        const st = src.records[sKey]?.[studentId];
+        const st = appData.records[sKey]?.[studentId];
         if (st === 'absent') continue;
-        const act = src.activities[sKey]?.[studentId] || {};
+        const act = appData.activities[sKey]?.[studentId] || {};
         if (typeof act.part2 === 'number' || typeof act.part56 === 'number' || typeof act.part7 === 'number') {
           hasAny = true;
           break;
@@ -2200,9 +1602,9 @@
 
     for (let d = 1; d <= DAYS_PER_COURSE; d++) {
       const sKey = `${chosenCourse}_${timeVal}_Day ${d}`;
-      const st = src.records[sKey]?.[studentId];
+      const st = appData.records[sKey]?.[studentId];
       if (st === 'absent') continue;
-      const act = src.activities[sKey]?.[studentId] || {};
+      const act = appData.activities[sKey]?.[studentId] || {};
 
       (['part2', 'part56', 'part7']).forEach((pKey) => {
         const val = typeof act[pKey] === 'number' ? act[pKey] : null;
@@ -2311,8 +1713,8 @@
     `;
   }
 
-  function buildAccuracySectionHtml(student, preferredCourse, timeVal = timeSelect.value, customData = null) {
-    const { chosenCourse, seriesByPart } = buildPartAccuracySeries(student.id, preferredCourse, timeVal, customData);
+  function buildAccuracySectionHtml(student, preferredCourse, timeVal = timeSelect.value) {
+    const { chosenCourse, seriesByPart } = buildPartAccuracySeries(student.id, preferredCourse, timeVal);
 
     const chartsHtml =
       renderSinglePartAccuracySvg('part2', seriesByPart.part2) +
@@ -2367,7 +1769,7 @@
     };
   }
 
-  function buildMockChartHtml(student) {
+  function getAttendedMockRounds(student) {
     const points = [];
     for (let r = 1; r <= MOCK_ROUNDS; r++) {
       const rawRound = student.mockTests?.[String(r)];
@@ -2384,130 +1786,142 @@
         });
       }
     }
+    return points;
+  }
+
+  function buildMockChartHtml(student) {
+    const points = getAttendedMockRounds(student);
 
     if (points.length === 0) {
       return {
         badge: '기록 없음',
-        html: `<div style="padding:26px;text-align:center;color:#64748b;font-size:0.84rem;">1차~8차 모의고사 성적이 입력되면 LC(빨간색)·RC(파란색)·총점(검은색) 변화 그래프가 표시됩니다.</div>`
+        html: `<div style="padding:26px;text-align:center;color:#64748b;font-size:0.84rem;">1차~8차 모의고사 성적이 입력되면 응시 회차 기준 LC·RC·총점 변화 그래프가 표시됩니다.</div>`
       };
     }
 
+    const count = points.length;
     const first = points[0].totalScore;
-    const last = points[points.length - 1].totalScore;
+    const last = points[count - 1].totalScore;
     const diff = last - first;
     const maxAchieved = Math.max(...points.map((p) => p.totalScore));
     const badge =
-      `최고 ${maxAchieved}점 · 최근 ${last}점` +
-      (points.length > 1 ? ` (${diff >= 0 ? `+${diff}점` : `${diff}점`})` : '');
+      `${count}회 응시 · 최고 ${maxAchieved}점 · 최근 ${last}점` +
+      (count > 1 ? ` (${diff >= 0 ? `+${diff}점` : `${diff}점`})` : '');
 
     const COLOR_TOTAL = '#111827';
     const COLOR_LC = '#dc2626';
     const COLOR_RC = '#2563eb';
 
-    const svgW = 860;
-    const svgH = 250;
-    const padL = 52;
-    const padR = 26;
+    const svgW = count <= 4 ? 520 : Math.min(860, 520 + (count - 4) * 85);
+    const svgH = 225;
+    const padL = 46;
+    const padR = 24;
     const padT = 24;
-    const padB = 34;
+    const padB = 30;
     const plotW = svgW - padL - padR;
     const plotH = svgH - padT - padB;
-    const MAX_TOEIC_TOTAL = 990;
 
-    const getRoundX = (roundNum) => padL + ((roundNum - 1) / (MOCK_ROUNDS - 1)) * plotW;
+    const allVals = points.flatMap((pt) => [
+      pt.totalScore,
+      typeof pt.lcScore === 'number' ? pt.lcScore : null,
+      typeof pt.rcScore === 'number' ? pt.rcScore : null
+    ]).filter((v) => typeof v === 'number');
+
+    const minVal = Math.min(...allVals);
+    const maxVal = Math.max(...allVals);
+    const yMin = Math.max(0, Math.floor((minVal - 60) / 50) * 50);
+    const yMax = Math.min(990, Math.max(yMin + 150, Math.ceil((maxVal + 60) / 50) * 50));
+
+    const getIdxX = (idx) => {
+      if (count === 1) return padL + plotW / 2;
+      return padL + (idx / (count - 1)) * plotW;
+    };
     const getScoreY = (score) => {
-      const clamped = Math.max(0, Math.min(MAX_TOEIC_TOTAL, score));
-      return padT + plotH - (clamped / MAX_TOEIC_TOTAL) * plotH;
+      const clamped = Math.max(yMin, Math.min(yMax, score));
+      return padT + plotH - ((clamped - yMin) / Math.max(1, yMax - yMin)) * plotH;
     };
 
+    const yStep = Math.max(50, Math.round(((yMax - yMin) / 4) / 50) * 50);
     let gridLines = '';
-    const yTicks = [0, 250, 495, 700, 850, 990];
-    yTicks.forEach((tick) => {
-      const y = getScoreY(tick);
-      const isMilestone = tick === 990 || tick === 495;
+    for (let t = yMin; t <= yMax; t += yStep) {
+      const y = getScoreY(t);
       gridLines += `
-        <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="${isMilestone ? '#cbd5e1' : '#e2e8f0'}" stroke-dasharray="${isMilestone ? '5,3' : '3,3'}" />
-        <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" font-weight="${isMilestone ? '700' : '500'}" fill="${isMilestone ? '#334155' : '#64748b'}">${tick}</text>
+        <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+        <text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" font-size="10" fill="#64748b">${t}</text>
       `;
-    });
+    }
 
-    const xAxisLabels = Array.from({ length: MOCK_ROUNDS }, (_, idx) => {
-      const rNum = idx + 1;
-      const x = getRoundX(rNum);
-      return `<text x="${x}" y="${svgH - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">${rNum}차</text>`;
+    const xAxisLabels = points.map((pt, idx) => {
+      const x = getIdxX(idx);
+      return `<text x="${x}" y="${svgH - 9}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">${pt.label}</text>`;
     }).join('');
 
-    const totalPtsAttr = points.map((pt) => `${getRoundX(pt.round)},${getScoreY(pt.totalScore)}`).join(' ');
+    const totalPtsAttr = points.map((pt, idx) => `${getIdxX(idx)},${getScoreY(pt.totalScore)}`).join(' ');
     const totalLineEl =
-      points.length > 1
-        ? `<polyline fill="none" stroke="${COLOR_TOTAL}" stroke-width="2.8" points="${totalPtsAttr}" />`
+      count > 1
+        ? `<polyline fill="none" stroke="${COLOR_TOTAL}" stroke-width="2.6" points="${totalPtsAttr}" />`
         : '';
 
-    const lcPoints = points.filter((pt) => pt.hasLc && typeof pt.lcScore === 'number');
-    const lcPtsAttr = lcPoints.map((pt) => `${getRoundX(pt.round)},${getScoreY(pt.lcScore)}`).join(' ');
+    const lcIndexed = points
+      .map((pt, idx) => ({ idx, score: pt.hasLc ? pt.lcScore : null }))
+      .filter((item) => typeof item.score === 'number');
+    const lcPtsAttr = lcIndexed.map((item) => `${getIdxX(item.idx)},${getScoreY(item.score)}`).join(' ');
     const lcLineEl =
-      lcPoints.length > 1
-        ? `<polyline fill="none" stroke="${COLOR_LC}" stroke-width="2.3" points="${lcPtsAttr}" />`
+      lcIndexed.length > 1
+        ? `<polyline fill="none" stroke="${COLOR_LC}" stroke-width="2.2" points="${lcPtsAttr}" />`
         : '';
 
-    const rcPoints = points.filter((pt) => pt.hasRc && typeof pt.rcScore === 'number');
-    const rcPtsAttr = rcPoints.map((pt) => `${getRoundX(pt.round)},${getScoreY(pt.rcScore)}`).join(' ');
+    const rcIndexed = points
+      .map((pt, idx) => ({ idx, score: pt.hasRc ? pt.rcScore : null }))
+      .filter((item) => typeof item.score === 'number');
+    const rcPtsAttr = rcIndexed.map((item) => `${getIdxX(item.idx)},${getScoreY(item.score)}`).join(' ');
     const rcLineEl =
-      rcPoints.length > 1
-        ? `<polyline fill="none" stroke="${COLOR_RC}" stroke-width="2.3" points="${rcPtsAttr}" />`
+      rcIndexed.length > 1
+        ? `<polyline fill="none" stroke="${COLOR_RC}" stroke-width="2.2" points="${rcPtsAttr}" />`
         : '';
+
+    const labelFontSize = count <= 4 ? 10.5 : 9.2;
 
     const markersHTML = points
-      .map((pt) => {
-        const cx = getRoundX(pt.round);
+      .map((pt, idx) => {
+        const cx = getIdxX(idx);
         const totalY = getScoreY(pt.totalScore);
-        const totalLabelY = totalY < padT + 16 ? totalY + 15 : totalY - 8;
         const tooltipText = `${pt.label} · 총점 ${pt.totalScore}점 (LC ${pt.lcScore ?? '-'} / RC ${pt.rcScore ?? '-'})`;
 
-        let partMarkers = '';
-        if (pt.hasLc && pt.hasRc) {
-          const lcY = getScoreY(pt.lcScore);
-          const rcY = getScoreY(pt.rcScore);
-          const lcAboveRc = lcY <= rcY;
-          const lcLabelY = lcAboveRc ? lcY - 7 : lcY + 14;
-          const rcLabelY = lcAboveRc ? rcY + 14 : rcY - 7;
-
-          partMarkers += `
-            <circle cx="${cx}" cy="${lcY}" r="4.2" fill="${COLOR_LC}" stroke="#ffffff" stroke-width="1.4">
-              <title>${tooltipText}</title>
-            </circle>
-            <text x="${cx}" y="${lcLabelY}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${COLOR_LC}">LC ${pt.lcScore}</text>
-
-            <circle cx="${cx}" cy="${rcY}" r="4.2" fill="${COLOR_RC}" stroke="#ffffff" stroke-width="1.4">
-              <title>${tooltipText}</title>
-            </circle>
-            <text x="${cx}" y="${rcLabelY}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${COLOR_RC}">RC ${pt.rcScore}</text>
-          `;
-        } else if (pt.hasLc) {
-          const lcY = getScoreY(pt.lcScore);
-          partMarkers += `
-            <circle cx="${cx}" cy="${lcY}" r="4.2" fill="${COLOR_LC}" stroke="#ffffff" stroke-width="1.4">
-              <title>${tooltipText}</title>
-            </circle>
-            <text x="${cx}" y="${lcY - 7}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${COLOR_LC}">LC ${pt.lcScore}</text>
-          `;
-        } else if (pt.hasRc) {
-          const rcY = getScoreY(pt.rcScore);
-          partMarkers += `
-            <circle cx="${cx}" cy="${rcY}" r="4.2" fill="${COLOR_RC}" stroke="#ffffff" stroke-width="1.4">
-              <title>${tooltipText}</title>
-            </circle>
-            <text x="${cx}" y="${rcY - 7}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${COLOR_RC}">RC ${pt.rcScore}</text>
-          `;
+        const candidates = [];
+        if (pt.hasLc && typeof pt.lcScore === 'number') {
+          candidates.push({ key: 'LC', val: pt.lcScore, y: getScoreY(pt.lcScore), color: COLOR_LC, r: 4 });
         }
+        if (pt.hasRc && typeof pt.rcScore === 'number') {
+          candidates.push({ key: 'RC', val: pt.rcScore, y: getScoreY(pt.rcScore), color: COLOR_RC, r: 4 });
+        }
+        candidates.push({ key: '총점', val: pt.totalScore, y: totalY, color: COLOR_TOTAL, r: 4.8 });
 
-        return `
-          ${partMarkers}
-          <circle cx="${cx}" cy="${totalY}" r="5" fill="${COLOR_TOTAL}" stroke="#ffffff" stroke-width="1.6">
-            <title>${tooltipText}</title>
-          </circle>
-          <text x="${cx}" y="${totalLabelY}" text-anchor="middle" font-size="10.5" font-weight="900" fill="${COLOR_TOTAL}">${pt.totalScore}점</text>
-        `;
+        candidates.sort((a, b) => a.y - b.y);
+
+        let partAndTotalSvg = '';
+        let prevTextBottom = -999;
+
+        candidates.forEach((item) => {
+          let ty = item.y - 7;
+          if (ty - 10 < prevTextBottom + 2) {
+            ty = item.y + 13;
+          }
+          if (ty + 3 > padT + plotH - 2) {
+            ty = item.y - 8;
+          }
+          prevTextBottom = ty;
+
+          const labelStr = item.key === '총점' ? `${item.val}점` : `${item.key} ${item.val}`;
+          partAndTotalSvg += `
+            <circle cx="${cx}" cy="${item.y}" r="${item.r}" fill="${item.color}" stroke="#ffffff" stroke-width="1.4">
+              <title>${tooltipText}</title>
+            </circle>
+            <text x="${cx}" y="${ty}" text-anchor="middle" font-size="${labelFontSize}" font-weight="800" fill="${item.color}">${labelStr}</text>
+          `;
+        });
+
+        return partAndTotalSvg;
       })
       .join('');
 
@@ -2515,17 +1929,17 @@
       badge,
       html: `
         <div class="mock-legend-row">
-          <span class="mock-legend-item" style="color:${COLOR_TOTAL};">
-            <span class="mock-legend-dot" style="background:${COLOR_TOTAL};"></span>총점 (990 만점)
-          </span>
           <span class="mock-legend-item" style="color:${COLOR_LC};">
-            <span class="mock-legend-dot" style="background:${COLOR_LC};"></span>LC (495 만점)
+            <span class="mock-legend-dot" style="background:${COLOR_LC};"></span>LC
           </span>
           <span class="mock-legend-item" style="color:${COLOR_RC};">
-            <span class="mock-legend-dot" style="background:${COLOR_RC};"></span>RC (495 만점)
+            <span class="mock-legend-dot" style="background:${COLOR_RC};"></span>RC
+          </span>
+          <span class="mock-legend-item" style="color:${COLOR_TOTAL};">
+            <span class="mock-legend-dot" style="background:${COLOR_TOTAL};"></span>총점
           </span>
         </div>
-        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="250" role="img" aria-label="모의고사 1차~8차 LC, RC, 총점 변화 그래프">
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="225" role="img" aria-label="응시 회차별 모의고사 LC, RC, 총점 추이 그래프">
           ${gridLines}
           <line x1="${padL}" y1="${padT + plotH}" x2="${svgW - padR}" y2="${padT + plotH}" stroke="#94a3b8" />
           ${xAxisLabels}
@@ -2536,6 +1950,56 @@
         </svg>
       `
     };
+  }
+
+  function buildStudentMockSummaryTableHtml(student) {
+    const points = getAttendedMockRounds(student);
+
+    if (points.length === 0) {
+      return `<div style="padding:14px;text-align:center;color:#64748b;font-size:0.82rem;">입력된 실전 모의고사 기록이 없습니다.</div>`;
+    }
+
+    const formatDelta = (curr, prev) => {
+      if (typeof curr !== 'number' || typeof prev !== 'number') return '';
+      const diff = curr - prev;
+      if (diff > 0) return `<span class="mock-col-delta delta-up">▲ +${diff}</span>`;
+      if (diff < 0) return `<span class="mock-col-delta delta-down">▼ ${diff}</span>`;
+      return `<span class="mock-col-delta delta-same">- 0</span>`;
+    };
+
+    const buildColumnRows = (getter) => {
+      let prevScore = null;
+      return points.map((pt) => {
+        const val = getter(pt);
+        const scoreText = typeof val === 'number' ? `${val}점` : '-';
+        const deltaHtml = prevScore !== null && typeof val === 'number' ? formatDelta(val, prevScore) : '';
+        if (typeof val === 'number') prevScore = val;
+        return `
+          <div class="mock-col-row">
+            <span class="mock-col-round">${pt.label}</span>
+            <span class="mock-col-score">${scoreText}</span>
+            ${deltaHtml}
+          </div>
+        `;
+      }).join('');
+    };
+
+    return `
+      <div class="mock-3col-grid">
+        <div class="mock-col-card">
+          <div class="mock-col-header lc">1열 · LC 추세</div>
+          <div class="mock-col-list">${buildColumnRows((pt) => (pt.hasLc ? pt.lcScore : null))}</div>
+        </div>
+        <div class="mock-col-card">
+          <div class="mock-col-header rc">2열 · RC 추세</div>
+          <div class="mock-col-list">${buildColumnRows((pt) => (pt.hasRc ? pt.rcScore : null))}</div>
+        </div>
+        <div class="mock-col-card">
+          <div class="mock-col-header total">3열 · 총점 추세</div>
+          <div class="mock-col-list">${buildColumnRows((pt) => pt.totalScore)}</div>
+        </div>
+      </div>
+    `;
   }
 
   function buildMockStrategyCommentHtml(student) {
@@ -2651,66 +2115,6 @@
       <ul style="margin:6px 0 0 18px;display:flex;flex-direction:column;gap:4px;">
         ${adviceBullets}
       </ul>
-    `;
-  }
-
-  function buildStudentMockSummaryTableHtml(student) {
-    const rows = [];
-    for (let r = 1; r <= MOCK_ROUNDS; r++) {
-      const rawRound = student.mockTests?.[String(r)];
-      const summary = computeMockRoundSummary(rawRound);
-      if (!summary) continue;
-
-      const p1 = typeof rawRound.p1 === 'number' ? rawRound.p1 : '-';
-      const p2 = typeof rawRound.p2 === 'number' ? rawRound.p2 : '-';
-      const p3 = typeof rawRound.p3 === 'number' ? rawRound.p3 : '-';
-      const p4 = typeof rawRound.p4 === 'number' ? rawRound.p4 : '-';
-      const p5 = typeof rawRound.p5 === 'number' ? rawRound.p5 : '-';
-      const p6 = typeof rawRound.p6 === 'number' ? rawRound.p6 : '-';
-      const p7 = typeof rawRound.p7 === 'number' ? rawRound.p7 : '-';
-
-      rows.push(`
-        <tr>
-          <td><strong>${r}차</strong></td>
-          <td>${p1}/6</td>
-          <td>${p2}/25</td>
-          <td>${p3}/39</td>
-          <td>${p4}/30</td>
-          <td style="color:#dc2626;font-weight:800;">${summary.hasLc ? `${summary.lcCorrect}개 (${summary.lcScore}점)` : '-'}</td>
-          <td>${p5}/30</td>
-          <td>${p6}/16</td>
-          <td>${p7}/54</td>
-          <td style="color:#2563eb;font-weight:800;">${summary.hasRc ? `${summary.rcCorrect}개 (${summary.rcScore}점)` : '-'}</td>
-          <td style="color:#111827;font-weight:900;background:#f8fafc;">${summary.totalScore}점</td>
-        </tr>
-      `);
-    }
-
-    if (rows.length === 0) {
-      return `<div style="padding:14px;text-align:center;color:#64748b;font-size:0.82rem;">입력된 실전 모의고사 기록이 없습니다.</div>`;
-    }
-
-    return `
-      <table class="student-stats-table">
-        <thead>
-          <tr>
-            <th>회차</th>
-            <th>P1</th>
-            <th>P2</th>
-            <th>P3</th>
-            <th>P4</th>
-            <th>LC 합계(점수)</th>
-            <th>P5</th>
-            <th>P6</th>
-            <th>P7</th>
-            <th>RC 합계(점수)</th>
-            <th>총점</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.join('')}
-        </tbody>
-      </table>
     `;
   }
 
@@ -2909,16 +2313,8 @@
       flex-wrap: wrap;
       gap: 6px;
     }
-    .part-chart-summary {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #475569;
-    }
-    .part-charts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 10px;
-    }
+    .part-chart-summary { font-size: 0.78rem; font-weight: 700; color: #475569; }
+    .part-charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
     .part-chart-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -2928,14 +2324,7 @@
       flex-direction: column;
       gap: 6px;
     }
-    .part-chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
+    .part-chart-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800; }
     .evaluation-box {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
@@ -2964,17 +2353,51 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
-    .mock-legend-item {
-      display: inline-flex;
+    .mock-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .mock-legend-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .mock-3col-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .mock-3col-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    }
+    .mock-col-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .mock-col-header {
+      padding: 7px 6px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-align: center;
+      color: #ffffff;
+    }
+    .mock-col-header.lc { background: #dc2626; }
+    .mock-col-header.rc { background: #2563eb; }
+    .mock-col-header.total { background: #111827; }
+    .mock-col-list { display: flex; flex-direction: column; }
+    .mock-col-row {
+      padding: 7px 6px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 2px;
+      text-align: center;
     }
-    .mock-legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      display: inline-block;
-    }
+    .mock-col-round { font-size: 0.7rem; font-weight: 700; color: #64748b; }
+    .mock-col-score { font-size: 0.84rem; font-weight: 900; color: #0f172a; }
+    .mock-col-delta { font-size: 0.69rem; font-weight: 800; }
+    .delta-up { color: #15803d; }
+    .delta-down { color: #dc2626; }
+    .delta-same { color: #64748b; }
     .mock-comment-box {
       background: #faf5ff;
       border: 1px solid #e9d5ff;
@@ -2985,22 +2408,9 @@
       line-height: 1.6;
       color: #3b0764;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 8px;
-      text-align: center;
-      white-space: nowrap;
-    }
-    th {
-      background: #f1f5f9;
-      font-weight: 800;
-      color: #1e293b;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: center; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 800; color: #1e293b; }
     .mark-o { color: #15803d; font-weight: 800; }
     .mark-x { color: #dc2626; font-weight: 800; }
     .day-log-pill {
@@ -3042,11 +2452,11 @@
 
     <div class="section-card">
       <div class="section-heading">
-        <span>🎯 실전 모의고사 (1차~8차) LC · RC · 총점 변화 그래프 (LC 495 · RC 495 · 총점 990 만점)</span>
+        <span>🎯 실전 모의고사 응시 회차 추이 (LC · RC · 총점)</span>
         <span class="part-chart-summary">${mockChart.badge}</span>
       </div>
       <div class="mock-chart-wrapper">${mockChart.html}</div>
-      <div style="overflow-x:auto;">${mockTableHtml}</div>
+      ${mockTableHtml}
       <div class="mock-comment-box">${mockCommentHtml}</div>
     </div>
   </div>
